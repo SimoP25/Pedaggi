@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pedaggio">
+<meta name="theme-color" content="#0d0d0d">
+<title>Pedaggio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Barlow+Condensed:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0d0d;
+  --s1:#161616;
+  --s2:#202020;
+  --b:#2e2e2e;
+  --acc:#c8ff00;
+  --acc2:#ff4d00;
+  --txt:#efefef;
+  --mut:#5a5a5a;
+  --red:#ff3b3b;
+  --grn:#00ffaa;
+  --r:14px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{
+  background:var(--bg);
+  color:var(--txt);
+  font-family:'Barlow Condensed',sans-serif;
+  display:flex;flex-direction:column;
+  overscroll-behavior:none;
+}
+
+/* scrollable content wrapper */
+#app{
+  flex:1;
+  overflow-y:auto;
+  overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  padding-bottom:env(safe-area-inset-bottom,20px);
+}
+
+/* ── HEADER ── */
+.hdr{
+  padding: calc(env(safe-area-inset-top,0px) + 14px) 18px 14px;
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--bg);
+  position:sticky;top:0;z-index:50;
+  border-bottom:1px solid var(--b);
+}
+.logo{
+  font-size:26px;font-weight:900;letter-spacing:-1px;line-height:1;
+  font-family:'Barlow Condensed',sans-serif;
+}
+.logo em{color:var(--acc);font-style:normal}
+.gps{
+  display:flex;align-items:center;gap:6px;
+  font-family:'Space Mono',monospace;font-size:10px;
+  padding:5px 10px;border-radius:100px;border:1px solid var(--b);
+  background:var(--s2);color:var(--mut);
+  transition:all .3s;white-space:nowrap;
+}
+.gps.on{color:var(--grn);border-color:var(--grn)}
+.gps.err{color:var(--red);border-color:var(--red)}
+.gps.seek{color:var(--acc);border-color:var(--acc)}
+.gps-dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0}
+.gps.on .gps-dot{animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+
+/* ── MAIN PAD ── */
+.pad{padding:16px 16px 0}
+
+/* ── NEAR CARD ── */
+.near-card{
+  background:var(--s1);border:1px solid var(--b);border-radius:var(--r);
+  padding:14px 16px;margin-bottom:14px;
+}
+.near-lbl{
+  font-family:'Space Mono',monospace;font-size:9px;letter-spacing:2px;
+  text-transform:uppercase;color:var(--mut);margin-bottom:5px;
+}
+.near-val{
+  font-size:16px;font-weight:700;color:var(--acc);
+  min-height:22px;line-height:1.3;
+  font-family:'Space Mono',monospace;font-size:12px;font-weight:400;
+}
+.near-dist{
+  font-size:11px;color:var(--mut);font-family:'Space Mono',monospace;
+  margin-top:3px;
+}
+
+/* ── BIG BUTTON ── */
+.btn-mark{
+  width:100%;height:88px;
+  background:var(--acc);color:#0d0d0d;
+  border:none;border-radius:var(--r);
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:26px;font-weight:900;letter-spacing:1px;
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  margin-bottom:14px;
+  position:relative;overflow:hidden;
+  transition:transform .12s,filter .12s;
+  box-shadow:0 0 40px rgba(200,255,0,.15);
+}
+.btn-mark:active{transform:scale(.96);filter:brightness(.85)}
+.btn-mark::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(160deg,rgba(255,255,255,.18) 0%,transparent 55%);
+  pointer-events:none;
+}
+.btn-mark .ico{font-size:28px}
+
+/* ── LIST ── */
+.sec-lbl{
+  font-family:'Space Mono',monospace;font-size:9px;letter-spacing:2px;
+  text-transform:uppercase;color:var(--mut);
+  margin-bottom:8px;padding-left:2px;
+}
+.list{display:flex;flex-direction:column;gap:7px;margin-bottom:14px}
+.item{
+  background:var(--s1);border:1px solid var(--b);border-radius:10px;
+  padding:12px 14px;display:flex;align-items:center;gap:11px;
+  animation:pop .25s ease;
+  position:relative;overflow:hidden;
+}
+.item::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:var(--acc);opacity:.4;
+}
+.item.last::before{background:var(--acc2);opacity:1}
+@keyframes pop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+.item-n{
+  width:26px;height:26px;background:var(--s2);border:1px solid var(--b);
+  border-radius:6px;display:flex;align-items:center;justify-content:center;
+  font-family:'Space Mono',monospace;font-size:11px;color:var(--mut);flex-shrink:0;
+}
+.item-info{flex:1;min-width:0}
+.item-name{font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item-sub{font-size:11px;font-family:'Space Mono',monospace;color:var(--mut);margin-top:1px}
+.item-t{font-size:11px;font-family:'Space Mono',monospace;color:var(--mut);flex-shrink:0}
+.item-del{
+  background:none;border:none;color:var(--mut);font-size:16px;
+  cursor:pointer;padding:4px 6px;flex-shrink:0;
+  transition:color .15s;
+}
+.item-del:active{color:var(--red)}
+
+/* ── ACTIONS ── */
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.btn{
+  padding:15px;border-radius:10px;
+  font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:800;
+  letter-spacing:.5px;cursor:pointer;border:none;
+  transition:transform .12s,filter .12s;
+}
+.btn:active{transform:scale(.96)}
+.btn:disabled{opacity:.25;cursor:not-allowed;transform:none}
+.btn-go{background:var(--acc2);color:#fff;box-shadow:0 0 28px rgba(255,77,0,.2)}
+.btn-rst{background:var(--s2);color:var(--txt);border:1px solid var(--b)}
+
+/* ── RESULT ── */
+.result{
+  background:var(--s1);border:1px solid var(--b);border-radius:var(--r);
+  padding:20px;margin-bottom:14px;display:none;
+}
+.result.on{display:block;animation:pop .35s ease}
+.res-lbl{
+  font-family:'Space Mono',monospace;font-size:9px;letter-spacing:2px;
+  text-transform:uppercase;color:var(--mut);margin-bottom:10px;
+}
+.res-route{
+  font-size:12px;font-family:'Space Mono',monospace;color:var(--mut);
+  margin-bottom:14px;line-height:1.7;white-space:pre-line;
+}
+.res-price{
+  font-size:64px;font-weight:900;color:var(--acc);
+  letter-spacing:-3px;line-height:1;margin-bottom:6px;
+}
+.res-price sup{font-size:30px;vertical-align:top;margin-top:10px;display:inline-block;letter-spacing:-1px}
+.res-sub{font-size:12px;font-family:'Space Mono',monospace;color:var(--mut);line-height:1.6}
+.res-src{
+  margin-top:12px;padding-top:12px;border-top:1px solid var(--b);
+  font-size:10px;font-family:'Space Mono',monospace;color:var(--mut);
+  display:flex;align-items:center;gap:6px;
+}
+.res-src-dot{width:5px;height:5px;border-radius:50%;background:var(--grn);flex-shrink:0}
+
+/* ── EMPTY ── */
+.empty{text-align:center;padding:40px 24px;color:var(--mut);font-family:'Space Mono',monospace;font-size:12px;line-height:2}
+.empty-ico{font-size:44px;opacity:.3;display:block;margin-bottom:12px}
+
+/* ── LOADING BAR ── */
+.bar{height:2px;background:var(--s2);border-radius:2px;overflow:hidden;margin:0 0 14px;display:none}
+.bar.on{display:block}
+.bar::after{
+  content:'';display:block;height:100%;width:35%;
+  background:var(--acc);border-radius:2px;
+  animation:run 1.1s ease infinite;
+}
+@keyframes run{0%{transform:translateX(-100%)}100%{transform:translateX(400%)}}
+
+/* ── MODAL (casello search) ── */
+.overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.88);
+  z-index:200;display:none;flex-direction:column;justify-content:flex-end;
+}
+.overlay.on{display:flex}
+.modal{
+  background:var(--s1);border:1px solid var(--b);
+  border-radius:20px 20px 0 0;
+  padding:16px 16px calc(env(safe-area-inset-bottom,0px)+16px);
+  max-height:75dvh;display:flex;flex-direction:column;
+  animation:up .28s ease;
+}
+@keyframes up{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.m-handle{width:34px;height:4px;background:var(--b);border-radius:2px;margin:0 auto 14px}
+.m-title{font-size:20px;font-weight:800;margin-bottom:12px}
+.m-hint{font-size:11px;font-family:'Space Mono',monospace;color:var(--mut);margin-bottom:12px;line-height:1.6}
+.m-input{
+  background:var(--s2);border:1px solid var(--b);border-radius:10px;
+  padding:12px 14px;font-family:'Space Mono',monospace;font-size:13px;
+  color:var(--txt);width:100%;margin-bottom:10px;outline:none;
+  transition:border-color .2s;
+}
+.m-input:focus{border-color:var(--acc)}
+.m-input::placeholder{color:var(--mut)}
+.m-results{overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:6px}
+.m-item{
+  background:var(--s2);border:1px solid var(--b);border-radius:8px;
+  padding:11px 14px;cursor:pointer;font-size:15px;font-weight:700;
+  transition:all .12s;display:flex;justify-content:space-between;align-items:center;
+}
+.m-item:active{background:var(--acc);color:#0d0d0d;border-color:var(--acc)}
+.m-item span{font-size:11px;font-family:'Space Mono',monospace;color:var(--mut);font-weight:400}
+.m-loading{text-align:center;padding:20px;color:var(--mut);font-family:'Space Mono',monospace;font-size:11px}
+.m-close{
+  margin-top:10px;padding:12px;background:var(--s2);border:1px solid var(--b);
+  border-radius:10px;color:var(--mut);font-family:'Barlow Condensed',sans-serif;
+  font-size:16px;font-weight:700;cursor:pointer;text-align:center;
+}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;bottom:calc(env(safe-area-inset-bottom,0px)+24px);
+  left:50%;transform:translateX(-50%) translateY(16px);
+  background:var(--s2);border:1px solid var(--b);
+  color:var(--txt);padding:11px 20px;border-radius:100px;
+  font-size:13px;font-family:'Space Mono',monospace;
+  opacity:0;transition:all .28s;z-index:300;
+  white-space:nowrap;max-width:90vw;text-align:center;
+  pointer-events:none;
+}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.ok{border-color:var(--grn);color:var(--grn)}
+.toast.err{border-color:var(--red);color:var(--red)}
+
+/* ── SPINNER ── */
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{
+  display:inline-block;width:11px;height:11px;
+  border:2px solid currentColor;border-top-color:transparent;
+  border-radius:50%;animation:spin .7s linear infinite;
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div class="hdr">
+    <div class="logo">AUTO<em>STRADE</em></div>
+    <div class="gps seek" id="gps">
+      <div class="gps-dot"></div>
+      <span id="gpsLbl">RICERCA…</span>
+    </div>
+  </div>
+
+  <div class="pad">
+
+    <!-- nearest casello -->
+    <div class="near-card">
+      <div class="near-lbl">CASELLO PIÙ VICINO</div>
+      <div class="near-val" id="nearName">In attesa GPS…</div>
+      <div class="near-dist" id="nearDist"></div>
+    </div>
+
+    <!-- big button -->
+    <button class="btn-mark" id="btnMark" onclick="markCasello()">
+      <span class="ico">🛣️</span>
+      <span>SEGNA CASELLO</span>
+    </button>
+
+    <!-- loading bar -->
+    <div class="bar" id="bar"></div>
+
+    <!-- list section -->
+    <div id="secList" style="display:none">
+      <div class="sec-lbl">CASELLI VIAGGIO</div>
+      <div class="list" id="list"></div>
+      <div class="actions">
+        <button class="btn btn-go" id="btnCalc" onclick="calcola()" disabled>CALCOLA</button>
+        <button class="btn btn-rst" onclick="resetViaggio()">RESET</button>
+      </div>
+    </div>
+
+    <!-- empty -->
+    <div class="empty" id="empty">
+      <span class="empty-ico">🚘</span>
+      Premi il bottone ogni volta<br>che passi da un casello.<br>Poi premi CALCOLA.
+    </div>
+
+    <!-- result -->
+    <div class="result" id="result">
+      <div class="res-lbl">PEDAGGIO CALCOLATO</div>
+      <div class="res-route" id="rRoute"></div>
+      <div class="res-price" id="rPrice"></div>
+      <div class="res-sub" id="rSub"></div>
+      <div class="res-src">
+        <span class="res-src-dot"></span>
+        <span id="rSrc"></span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- search modal -->
+<div class="overlay" id="overlay" onclick="overlayClick(event)">
+  <div class="modal" id="modal">
+    <div class="m-handle"></div>
+    <div class="m-title">Scegli casello</div>
+    <div class="m-hint" id="mHint">Ricerca caselli da OpenStreetMap…</div>
+    <input class="m-input" id="mInput" type="text" placeholder="es. Milano Est, Dalmine, Bergamo…" oninput="searchCaselli(this.value)">
+    <div class="m-results" id="mResults"></div>
+    <div class="m-close" onclick="closeOverlay()">Annulla</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────────────────────
+const LS_KEY = 'pedaggio_viaggio_v2';
+let viaggio = [];
+let gpsPos = null;
+let nearestCasello = null;
+let caselliCache = {};   // bbox → array of caselli
+let searchCache = {};    // query → results
+let gpsWatcher = null;
+let calcDone = false;
+
+// ─── PERSIST ─────────────────────────────────────────────────────────────────
+function save() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(viaggio)); } catch(e){}
+}
+function load() {
+  try {
+    const d = localStorage.getItem(LS_KEY);
+    if (d) viaggio = JSON.parse(d);
+  } catch(e) { viaggio = []; }
+}
+function clearSaved() {
+  try { localStorage.removeItem(LS_KEY); } catch(e){}
+}
+
+// ─── GPS ─────────────────────────────────────────────────────────────────────
+function startGPS() {
+  if (!navigator.geolocation) {
+    setGPS('err', 'NO GPS');
+    document.getElementById('nearName').textContent = 'GPS non disponibile';
+    return;
+  }
+  setGPS('seek', '<span class="spin"></span>&nbsp;RICERCA…');
+
+  gpsWatcher = navigator.geolocation.watchPosition(
+    onGPS,
+    onGPSErr,
+    { enableHighAccuracy: true, maximumAge: 8000, timeout: 20000 }
+  );
+}
+
+function onGPS(pos) {
+  gpsPos = { lat: pos.coords.latitude, lon: pos.coords.longitude, acc: Math.round(pos.coords.accuracy) };
+  setGPS('on', '±' + gpsPos.acc + 'm');
+  fetchNearestFromOSM(gpsPos.lat, gpsPos.lon);
+}
+
+function onGPSErr(e) {
+  setGPS('err', 'GPS ERR');
+  document.getElementById('nearName').textContent = 'GPS bloccato — usa ricerca manuale';
+  document.getElementById('nearDist').textContent = '';
+}
+
+function setGPS(cls, html) {
+  const el = document.getElementById('gps');
+  const lbl = document.getElementById('gpsLbl');
+  el.className = 'gps ' + cls;
+  lbl.innerHTML = html;
+}
+
+// ─── OSM: casello più vicino ──────────────────────────────────────────────────
+async function fetchNearestFromOSM(lat, lon) {
+  const delta = 0.3; // ~33km radius
+  const bbox = `${lat-delta},${lon-delta},${lat+delta},${lon+delta}`;
+  
+  if (!caselliCache[bbox]) {
+    try {
+      const q = `[out:json][timeout:10];
+node["barrier"="toll_booth"](${bbox});
+out body;`;
+      const r = await fetch('https://overpass-api.de/api/interpreter', {
+        method:'POST', body:'data='+encodeURIComponent(q)
+      });
+      const d = await r.json();
+      caselliCache[bbox] = d.elements || [];
+    } catch(e) {
+      caselliCache[bbox] = [];
+    }
+  }
+
+  const items = caselliCache[bbox];
+  if (!items.length) {
+    // fallback: show coords
+    document.getElementById('nearName').textContent = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+    document.getElementById('nearDist').textContent = 'Nessun casello OSM trovato vicino';
+    return;
+  }
+
+  // find nearest
+  let best = null, bestD = Infinity;
+  for (const it of items) {
+    const d = haversine(lat, lon, it.lat, it.lon);
+    if (d < bestD) { bestD = d; best = it; }
+  }
+
+  if (best) {
+    nearestCasello = {
+      nome: best.tags?.name || best.tags?.['name:it'] || best.tags?.ref || 'Casello OSM',
+      lat: best.lat, lon: best.lon,
+      osm_id: best.id
+    };
+    const distStr = bestD < 1000 ? Math.round(bestD) + 'm' : (bestD/1000).toFixed(1) + 'km';
+    document.getElementById('nearName').textContent = nearestCasello.nome;
+    document.getElementById('nearDist').textContent = distStr + ' da te';
+  }
+}
+
+// ─── OSM: ricerca testuale ────────────────────────────────────────────────────
+async function searchCaselli(q) {
+  const res = document.getElementById('mResults');
+  if (!q.trim()) { showDefaultResults(); return; }
+  
+  const key = q.trim().toLowerCase();
+  if (searchCache[key]) { renderResults(searchCache[key]); return; }
+
+  res.innerHTML = '<div class="m-loading"><span class="spin"></span>&nbsp;Ricerca…</div>';
+
+  try {
+    // Search by name in OSM — use nominatim for name lookup + overpass around
+    const query = `[out:json][timeout:15];
+node["barrier"="toll_booth"]["name"~"${q}",i](36,6,48,19);
+out body 40;`;
+    const r = await fetch('https://overpass-api.de/api/interpreter', {
+      method:'POST', body:'data='+encodeURIComponent(query)
+    });
+    const d = await r.json();
+    const items = (d.elements||[]).map(el=>({
+      nome: el.tags?.name || el.tags?.['name:it'] || el.tags?.ref || 'Casello',
+      lat: el.lat, lon: el.lon, osm_id: el.id
+    }));
+    searchCache[key] = items;
+    renderResults(items);
+  } catch(e) {
+    res.innerHTML = '<div class="m-loading">Errore — controlla connessione</div>';
+  }
+}
+
+async function showDefaultResults() {
+  const res = document.getElementById('mResults');
+  if (gpsPos) {
+    // show caselli near current position
+    res.innerHTML = '<div class="m-loading"><span class="spin"></span>&nbsp;Caselli vicino a te…</div>';
+    try {
+      const delta = 0.8;
+      const {lat,lon} = gpsPos;
+      const bbox = `${lat-delta},${lon-delta},${lat+delta},${lon+delta}`;
+      const q = `[out:json][timeout:12];
+node["barrier"="toll_booth"](${bbox});
+out body 50;`;
+      const r = await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q)});
+      const d = await r.json();
+      const items = (d.elements||[])
+        .map(el=>({
+          nome: el.tags?.name||el.tags?.['name:it']||el.tags?.ref||'Casello',
+          lat:el.lat,lon:el.lon,osm_id:el.id,
+          dist: haversine(lat,lon,el.lat,el.lon)
+        }))
+        .sort((a,b)=>a.dist-b.dist)
+        .slice(0,30);
+      renderResults(items, true);
+    } catch(e) {
+      res.innerHTML = '<div class="m-loading">Scrivi il nome del casello</div>';
+    }
+  } else {
+    res.innerHTML = '<div class="m-loading">Digita il nome del casello da cercare</div>';
+  }
+}
+
+function renderResults(items, showDist=false) {
+  const res = document.getElementById('mResults');
+  if (!items.length) {
+    res.innerHTML = '<div class="m-loading">Nessun casello trovato</div>';
+    return;
+  }
+  res.innerHTML = items.map((c,i) => {
+    const distHtml = showDist && c.dist ? `<span>${c.dist<1000?Math.round(c.dist)+'m':(c.dist/1000).toFixed(1)+'km'}</span>` : '';
+    return `<div class="m-item" onclick="pickCasello(${i},'${escJs(c.nome)}',${c.lat},${c.lon})">${escHtml(c.nome)}${distHtml}</div>`;
+  }).join('');
+  // store for picking
+  window._searchResults = items;
+}
+
+function escJs(s){ return s.replace(/'/g,"\\'").replace(/\\/g,'\\\\'); }
+function escHtml(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ─── MARK CASELLO ─────────────────────────────────────────────────────────────
+function markCasello() {
+  if (nearestCasello) {
+    doAdd(nearestCasello);
+  } else {
+    openOverlay();
+  }
+}
+
+function doAdd(c) {
+  const t = new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+  viaggio.push({...c, time: t});
+  save();
+  render();
+  if (navigator.vibrate) navigator.vibrate([15,8,25]);
+  toast('✓ ' + c.nome, 'ok');
+  // reset result if new casello added after calculation
+  if (calcDone) {
+    document.getElementById('result').className = 'result';
+    calcDone = false;
+  }
+}
+
+// ─── RENDER LIST ──────────────────────────────────────────────────────────────
+function render() {
+  const list = document.getElementById('list');
+  const sec  = document.getElementById('secList');
+  const emp  = document.getElementById('empty');
+
+  if (!viaggio.length) {
+    sec.style.display = 'none';
+    emp.style.display = 'block';
+    return;
+  }
+  sec.style.display = 'block';
+  emp.style.display = 'none';
+
+  list.innerHTML = viaggio.map((c,i) => `
+    <div class="item${i===viaggio.length-1?' last':''}">
+      <div class="item-n">${i+1}</div>
+      <div class="item-info">
+        <div class="item-name">${escHtml(c.nome)}</div>
+        <div class="item-sub">${c.lat.toFixed(4)}°N ${c.lon.toFixed(4)}°E</div>
+      </div>
+      <div class="item-t">${c.time}</div>
+      <button class="item-del" onclick="removeCasello(${i})" title="Rimuovi">✕</button>
+    </div>`).join('');
+
+  document.getElementById('btnCalc').disabled = viaggio.length < 2;
+}
+
+function removeCasello(i) {
+  viaggio.splice(i, 1);
+  save();
+  render();
+  document.getElementById('result').className = 'result';
+  calcDone = false;
+}
+
+function resetViaggio() {
+  viaggio = [];
+  clearSaved();
+  calcDone = false;
+  render();
+  document.getElementById('result').className = 'result';
+  toast('Viaggio resettato', '');
+}
+
+// ─── CALCOLA ──────────────────────────────────────────────────────────────────
+async function calcola() {
+  if (viaggio.length < 2) { toast('Servono almeno 2 caselli','err'); return; }
+  
+  const btn = document.getElementById('btnCalc');
+  btn.disabled = true; btn.textContent = '…';
+  document.getElementById('bar').className = 'bar on';
+
+  const nomi = viaggio.map(c=>c.nome).join(' → ');
+  const coords = viaggio.map(c=>`${c.nome} (${c.lat.toFixed(4)},${c.lon.toFixed(4)})`).join('; ');
+
+  const prompt = `Sei un esperto di pedaggi autostradali italiani con conoscenza aggiornata al 2026.
+
+TRATTA DA CALCOLARE:
+${nomi}
+
+Coordinate GPS dei caselli: ${coords}
+
+CLASSE VEICOLO: A (auto normale ≤1.30m, es. Renault Clio)
+
+TARIFFE UFFICIALI 2026 (IVA 22% inclusa, in vigore dal 1 gennaio 2026):
+- Pianura classe A: €0.07549/km
+- Montagna classe A: €0.08930/km
+- Arrotondamento finale obbligatorio ai 10 centesimi (DM 12/11/2001)
+
+Usa i chilometri ufficiali di percorrenza autostradale tra i caselli indicati (non distanza in linea d'aria). Se la tratta attraversa gestori diversi (es. Autostrade per l'Italia + A4 Torino-Milano SATAP), calcola separatamente e somma.
+
+Rispondi ESCLUSIVAMENTE con JSON valido. Zero testo prima o dopo il JSON:
+{
+  "tratta": "Casello1 → Casello2",
+  "km": 34.2,
+  "pedaggio": 2.60,
+  "dettaglio": "34.2 km × €0.07549/km = €2.5817 → arrotond. €2.60",
+  "tipo": "pianura",
+  "gestore": "Autostrade per l'Italia",
+  "fonte": "Tariffe autostrade 2026 + DM 12/11/2001",
+  "note": ""
+}`;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 800,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await resp.json();
+    if (data.error) throw new Error(data.error.message);
+
+    const raw = data.content.map(b=>b.text||'').join('').replace(/```json|```/g,'').trim();
+    const j = JSON.parse(raw);
+
+    const p = j.pedaggio.toFixed(2).split('.');
+    document.getElementById('rRoute').textContent = j.tratta + '\n' + j.dettaglio;
+    document.getElementById('rPrice').innerHTML = `<sup>€</sup>${p[0]}<span style="font-size:30px">.${p[1]}</span>`;
+    document.getElementById('rSub').textContent = `Classe A · ${j.km} km · ${j.tipo} · ${j.gestore}${j.note ? '\n' + j.note : ''}`;
+    document.getElementById('rSrc').textContent = j.fonte;
+    document.getElementById('result').className = 'result on';
+    document.getElementById('result').scrollIntoView({behavior:'smooth',block:'nearest'});
+    if (navigator.vibrate) navigator.vibrate([20,15,20,15,50]);
+
+    // clear saved data after successful calculation
+    clearSaved();
+    viaggio = [];
+    calcDone = true;
+    render();
+
+  } catch(e) {
+    console.error(e);
+    toast('Errore calcolo — riprova', 'err');
+    btn.disabled = false;
+  }
+
+  document.getElementById('bar').className = 'bar';
+  btn.textContent = 'CALCOLA';
+  btn.disabled = viaggio.length < 2;
+}
+
+// ─── OVERLAY ─────────────────────────────────────────────────────────────────
+function openOverlay() {
+  document.getElementById('overlay').classList.add('on');
+  document.getElementById('mInput').value = '';
+  showDefaultResults();
+  setTimeout(()=>document.getElementById('mInput').focus(), 350);
+}
+function closeOverlay() {
+  document.getElementById('overlay').classList.remove('on');
+}
+function overlayClick(e) {
+  if (e.target === document.getElementById('overlay')) closeOverlay();
+}
+function pickCasello(i, nome, lat, lon) {
+  closeOverlay();
+  doAdd({ nome, lat, lon });
+}
+
+// ─── LONG PRESS → manual ─────────────────────────────────────────────────────
+let pressT;
+document.getElementById('btnMark').addEventListener('touchstart', () => { pressT = setTimeout(openOverlay, 650); }, {passive:true});
+document.getElementById('btnMark').addEventListener('touchend', () => clearTimeout(pressT));
+document.getElementById('btnMark').addEventListener('touchmove', () => clearTimeout(pressT), {passive:true});
+
+// ─── TOAST ───────────────────────────────────────────────────────────────────
+let tT;
+function toast(msg, type='') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast on' + (type ? ' '+type : '');
+  clearTimeout(tT);
+  tT = setTimeout(() => el.className = 'toast', 2400);
+}
+
+// ─── UTILS ───────────────────────────────────────────────────────────────────
+function haversine(a,b,c,d){
+  const R=6371000,dL=(c-a)*Math.PI/180,dl=(d-b)*Math.PI/180;
+  const x=Math.sin(dL/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(dl/2)**2;
+  return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+load();
+render();
+startGPS();
+</script>
+
+<!-- PWA manifest -->
+<script>
+const m={name:"Autostrade",short_name:"Pedaggio",start_url:"./",display:"standalone",background_color:"#0d0d0d",theme_color:"#0d0d0d",orientation:"portrait",icons:[{src:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230d0d0d'/%3E%3Ctext y='.9em' font-size='72' x='14'%3E%F0%9F%9B%A3%EF%B8%8F%3C/text%3E%3C/svg%3E",sizes:"512x512",type:"image/svg+xml"}]};
+const bl=new Blob([JSON.stringify(m)],{type:'application/json'});
+const lk=document.createElement('link');lk.rel='manifest';lk.href=URL.createObjectURL(bl);
+document.head.appendChild(lk);
+</script>
+</body>
+</html>
